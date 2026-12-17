@@ -58,9 +58,11 @@ def get_projects():
 
 def ping_project(project):
     rest_url = f"{project['url']}/rest/v1/{TABLE}?select=id,{COLUMN}&limit=1"
-    req = urllib.request.Request(rest_url)
-    req.add_header("apikey", project["key"])
-    req.add_header("Authorization", f"Bearer {project['key']}")
+    headers = {"apikey": project["key"]}
+    # New API keys are opaque strings, not Bearer JWTs.
+    if not project["key"].startswith(("sb_publishable_", "sb_secret_")):
+        headers["Authorization"] = f"Bearer {project['key']}"
+    req = urllib.request.Request(rest_url, headers=headers)
 
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -97,11 +99,7 @@ def ping_project(project):
     wrote = "no"
     try:
         stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ")
-        hdrs = {
-            "apikey": project["key"],
-            "Authorization": f"Bearer {project['key']}",
-            "Content-Type": "application/json",
-        }
+        hdrs = {**headers, "Content-Type": "application/json"}
         row_id = None
         if data and isinstance(data[0], dict):
             row_id = data[0].get("id")

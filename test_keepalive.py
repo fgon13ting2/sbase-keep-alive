@@ -7,6 +7,7 @@
  3. 200 + row ada + update 403    -> [OK]   write=no, exit 0 (RLS nolak)
  4. 200 + tabel kosong ([])       -> [OK]   write=insert+update, exit 0
                                   (INSERT return=representation + PATCH id)
+ 5. Modern API keys omit Bearer; legacy JWTs retain it on GET/POST/PATCH.
 """
 import http.server
 import json
@@ -17,7 +18,8 @@ import threading
 import urllib.parse
 
 # State observasi request yang dikirim script (diisi mock server)
-SEEN = {"patch_paths": [], "post_prefers": [], "has_insert_post": False}
+SEEN = {"patch_paths": [], "post_prefers": [], "has_insert_post": False,
+        "requests": []}
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -25,6 +27,13 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def log_message(self, *a):
         pass
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        SEEN["requests"].append((self.command, self.headers.get("apikey"),
+                                 self.headers.get("Authorization")))
+        return True
 
     def _send(self, code, body=b""):
         self.send_response(code)
@@ -64,13 +73,15 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 env = dict(os.environ)
 env.update(SUPABASE_URL_1=f"http://127.0.0.1:{port}",
-           SUPABASE_KEY_1="test-key",
-           SUPABASE_NAME_1="mock-project")
-env.pop("DISCORD_WEBHOOK", None)
+           SUPABASE_NAME_1="mock-project",
+           SUPABASE_URL_2="",
+           DISCORD_WEBHOOK="")
 
 
-def run_case(label, mode, must_contain, must_exit):
+def run_case(label, mode, must_contain, must_exit, key="eyJ.test.signature"):
     H.mode = mode
+    SEEN["requests"] = []
+    env["SUPABASE_KEY_1"] = key
     r = subprocess.run([sys.executable, "scripts/keep-alive.py"],
                        env=env, capture_output=True, text=True)
     print(f"=== {label} ===")
@@ -79,6 +90,11 @@ def run_case(label, mode, must_contain, must_exit):
     assert r.returncode == must_exit, f"{label}: exit={r.returncode} != {must_exit}"
     for part in must_contain:
         assert part in r.stdout, f"{label}: stdout harus berisi {part!r}"
+    expected_auth = None if key.startswith(("sb_publishable_", "sb_secret_")) else f"Bearer {key}"
+    assert SEEN["requests"], f"{label}: no requests received"
+    for method, apikey, authorization in SEEN["requests"]:
+        assert apikey == key, f"{label}: {method} apikey mismatch"
+        assert authorization == expected_auth, f"{label}: {method} Authorization mismatch"
     return r
 
 
@@ -106,6 +122,11 @@ assert SEEN["patch_paths"] and "id=eq.7" in SEEN["patch_paths"][0], \
     f"PATCH setelah insert harus id=eq.7, dapat: {SEEN['patch_paths']}"
 print("  (verifikasi: POST Prefer =", SEEN["post_prefers"], ")")
 print("  (verifikasi: PATCH URL =", SEEN["patch_paths"][0], ")")
+
+# Both modern key types and legacy JWTs must authenticate all three methods.
+for key in ("sb_publishable_test", "sb_secret_test", "eyJ.test.signature"):
+    run_case(f"AUTH {key.split('_test')[0]}", "empty", ["write=insert+update"], 0, key)
+    assert [method for method, _, _ in SEEN["requests"]] == ["GET", "POST", "PATCH"]
 
 srv.shutdown()
 print("\nSEMUA TEST LULUS")
