@@ -76,10 +76,12 @@ def ping_project(project):
                 "message": "PROJECT PAUSED — buka Supabase Dashboard → Resume project!",
                 "code": e.code,
             }
+        detail = e.read(4096).decode("utf-8", errors="replace")
+        detail = detail.replace(project["key"], "[REDACTED]")
         return {
             "project": project["name"],
             "status": "error",
-            "message": str(e),
+            "message": f"{e}: {detail}" if detail else str(e),
             "code": e.code,
         }
     except Exception as e:

@@ -42,7 +42,10 @@ class H(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if H.mode == "paused":
+        if H.mode == "unauthorized":
+            self._send(401, json.dumps({"message": "Invalid API key",
+                                        "key": self.headers.get("apikey")}).encode())
+        elif H.mode == "paused":
             self._send(540, b'{"message":"Project is paused"}')
         elif H.mode == "empty":
             self._send(200, b"[]")
@@ -97,6 +100,12 @@ def run_case(label, mode, must_contain, must_exit, key="eyJ.test.signature"):
         assert authorization == expected_auth, f"{label}: {method} Authorization mismatch"
     return r
 
+
+# Authentication failures must expose the server reason without leaking the key.
+r = run_case("UNAUTHORIZED (401)", "unauthorized",
+             ["HTTP Error 401", "Invalid API key", "[REDACTED]"], 1,
+             "sb_publishable_sensitive")
+assert "sb_publishable_sensitive" not in r.stdout + r.stderr
 
 # Kasus 1: project PAUSED (540)
 run_case("KASUS PAUSED (540)", "paused", ["PAUSED"], 1)
