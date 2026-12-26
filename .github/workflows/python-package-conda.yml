@@ -22,14 +22,14 @@ jobs:
           # SUPABASE
           SUPABASE_URL_1: 'https://litxxxcopcblqukoaxhy.supabase.co'
           SUPABASE_KEY_1: ${{ secrets.SUPABASE_KEY_1 }}
-          # SUPABASE_URL_2: ${{ secrets.SUPABASE_URL_2 }}
-          # SUPABASE_KEY_2: ${{ secrets.SUPABASE_KEY_2 }}
+          SUPABASE_URL_2: 'https://sxrsvjqqkzniejtlxdce.supabase.co'
+          SUPABASE_KEY_2: ${{ secrets.SUPABASE_KEY_2 }}
           # SUPABASE_URL_3: ${{ secrets.SUPABASE_URL_3 }}
           # SUPABASE_KEY_3: ${{ secrets.SUPABASE_KEY_3 }}
 
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           DISCORD_WEBHOOK_TH_1: '1534559762723770460'
-          DISCORD_WEBHOOK_TH_2: ${{ secrets.DISCORD_WEBHOOK_TH_2 }}
+          DISCORD_WEBHOOK_TH_2: '1586522984489947236'
           DISCORD_WEBHOOK_TH_3: ${{ secrets.DISCORD_WEBHOOK_TH_3 }}
           DISCORD_PING_ALL: ${{ secrets.DISCORD_PING_ALL }}
           DISCORD_ONLY_ON_FAILURE: ${{ secrets.DISCORD_ONLY_ON_FAILURE }}
