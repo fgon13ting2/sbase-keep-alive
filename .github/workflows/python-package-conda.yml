@@ -16,8 +16,8 @@ jobs:
       - name: Ping semua project Supabase
         env:
 
-          KEEP_ALIVE_SCHEMA: ${{ secrets.KEEP_ALIVE_SCHEMA || 'keep-alive' }}
-          KEEP_ALIVE_TABLE: ${{ secrets.KEEP_ALIVE_TABLE || 'keep-alive' }}
+          KEEP_ALIVE_SCHEMA: ${{ secrets.KEEP_ALIVE_SCHEMA || 'keep_alive' }}
+          KEEP_ALIVE_TABLE: ${{ secrets.KEEP_ALIVE_TABLE || 'keep_alive' }}
           KEEP_ALIVE_COLUMN: ${{ secrets.KEEP_ALIVE_COLUMN || 'name' }}
           # SUPABASE
           SUPABASE_URL_1: 'https://litxxxcopcblqukoaxhy.supabase.co'
